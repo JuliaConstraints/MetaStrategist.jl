@@ -1,0 +1,32 @@
+schema_version = "perfchecker-scenario-catalog/1"
+root = "."
+
+[[scenarios]]
+id = "score-reference"
+source = "strategy.jl"
+factory = "Strategies.make_case"
+requirements = ["MetaStrategist"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+mode = "reference"
+
+[[scenarios]]
+id = "score-typed"
+source = "strategy.jl"
+factory = "Strategies.make_case"
+requirements = ["MetaStrategist"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+mode = "typed"
+
+[[scenarios]]
+id = "score-generated"
+source = "strategy.jl"
+factory = "Strategies.make_case"
+requirements = ["MetaStrategist"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+mode = "generated"
