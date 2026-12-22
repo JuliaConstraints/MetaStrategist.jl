@@ -7,6 +7,11 @@
 [![Code Style: Blue](https://img.shields.io/badge/code%20style-blue-4495d1.svg)](https://github.com/invenia/BlueStyle)
 [![ColPrac: Contributor's Guide on Collaborative Practices for Community Packages](https://img.shields.io/badge/ColPrac-Contributor's%20Guide-blueviolet)](https://github.com/SciML/ColPrac)
 
+MetaStrategist matches problem features to solver and resource capabilities,
+prepares search strategies and records run evidence. Start with the
+[resource selection example](docs/src/index.md) to check a configuration
+without running a solver.
+
 ## Citing
 
 See [`CITATION.bib`](CITATION.bib) for the relevant reference(s).
