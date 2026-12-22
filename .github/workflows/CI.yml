@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["1.12", "1", "pre"]
+        version: ["1.12", "1"]
         os: [ubuntu-latest]
         include:
           - version: "1"
