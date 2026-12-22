@@ -123,7 +123,8 @@ end
     @test policy(context, pair) === :low_evaluation
     @test policy(merge(context, (; evaluations = 0)), pair) === :low_preparation
 
-    small_memory = _representation_test_candidate(:small_memory, :native; memory = 1, auxiliaries = 5)
+    small_memory =
+        _representation_test_candidate(:small_memory, :native; memory = 1, auxiliaries = 5)
     large_memory = _representation_test_candidate(
         :large_memory,
         :bridge;
@@ -132,7 +133,8 @@ end
     )
     @test policy(context, (large_memory, small_memory)) === :small_memory
 
-    few_auxiliaries = _representation_test_candidate(:few_auxiliaries, :native; auxiliaries = 0)
+    few_auxiliaries =
+        _representation_test_candidate(:few_auxiliaries, :native; auxiliaries = 0)
     many_auxiliaries = _representation_test_candidate(
         :many_auxiliaries,
         :bridge;
@@ -146,7 +148,8 @@ end
     @test policy(context, (nonincremental, incremental)) === :incremental
 
     exact = _representation_test_candidate(:exact, :native)
-    approximate = _representation_test_candidate(:approximate, :native; exactness = :approximate)
+    approximate =
+        _representation_test_candidate(:approximate, :native; exactness = :approximate)
     @test policy(context, (approximate, exact)) === :exact
 end
 
@@ -257,6 +260,9 @@ end
     @test_throws ArgumentError policy(merge(context, (; evaluations = -1)), (native,))
     @test_throws ArgumentError policy(context, (merge(native, (; preparation_cost = NaN)),))
     @test_throws ArgumentError policy(context, (merge(native, (; memory = -1)),))
-    @test_throws ArgumentError policy(context, (merge(native, (; requirements = (:cpu, "cpu"))),))
+    @test_throws ArgumentError policy(
+        context,
+        (merge(native, (; requirements = (:cpu, "cpu"))),),
+    )
     @test_throws ArgumentError policy((; semantic_id = :sum), (native,))
 end

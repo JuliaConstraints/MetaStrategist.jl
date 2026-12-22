@@ -22,8 +22,10 @@ function own_marker(x, caller)
     end
     if x isa Expr && x.head === :. && length(x.args)==2 && x.args[1] isa Symbol
         owner=x.args[1]
-        return isdefined(caller, owner) && getfield(caller, owner) === MetaStrategist &&
-               x.args[2] isa QuoteNode && x.args[2].value===Symbol("@telemetry")
+        return isdefined(caller, owner) &&
+               getfield(caller, owner) === MetaStrategist &&
+               x.args[2] isa QuoteNode &&
+               x.args[2].value===Symbol("@telemetry")
     end
     return false
 end
@@ -66,16 +68,26 @@ function filter_body(x, enabled; statement = false, caller = @__MODULE__)
                 throw(ArgumentError("event must be a literal symbol"))
             reject_control_transfer(x.args[4])
             event.value in enabled || return nothing
-            return Expr(:block, x.args[2], filter_body(x.args[4], enabled; statement = true, caller), nothing)
+            return Expr(
+                :block,
+                x.args[2],
+                filter_body(x.args[4], enabled; statement = true, caller),
+                nothing,
+            )
         end
-        contains_marker(x, caller) && throw(ArgumentError("marker hidden inside an unknown macro"))
+        contains_marker(x, caller) &&
+            throw(ArgumentError("marker hidden inside an unknown macro"))
         return x
     end
     if x.head in (:function, :(->))
-        contains_marker(x, caller) && throw(ArgumentError("nested function requires its own wrapper"))
+        contains_marker(x, caller) &&
+            throw(ArgumentError("nested function requires its own wrapper"))
         return x
     end
-    return Expr(x.head, (filter_body(a, enabled; statement = x.head === :block, caller) for a in x.args)...)
+    return Expr(
+        x.head,
+        (filter_body(a, enabled; statement = x.head === :block, caller) for a in x.args)...,
+    )
 end
 
 """
@@ -85,7 +97,11 @@ function instrument_definition(events, definition, caller = @__MODULE__)
     enabled = literal_events(events)
     definition isa Expr && definition.head === :function ||
         throw(ArgumentError("instrumentation supports long-form function definitions"))
-    return Expr(:function, definition.args[1], filter_body(definition.args[2], enabled; statement = true, caller))
+    return Expr(
+        :function,
+        definition.args[1],
+        filter_body(definition.args[2], enabled; statement = true, caller),
+    )
 end
 
 """

@@ -4,14 +4,14 @@ Capabilities offered and required by one resource or solver.
 struct CapabilityProfile
     provides::Set{Symbol}
     requires::Set{Symbol}
-    attributes::Dict{Symbol, Any}
+    attributes::Dict{Symbol,Any}
 end
 
-function CapabilityProfile(; provides = (), requires = (), attributes = Dict{Symbol, Any}())
+function CapabilityProfile(; provides = (), requires = (), attributes = Dict{Symbol,Any}())
     return CapabilityProfile(
         Set{Symbol}(Symbol.(provides)),
         Set{Symbol}(Symbol.(requires)),
-        Dict{Symbol, Any}(Symbol(key) => value for (key, value) in pairs(attributes)),
+        Dict{Symbol,Any}(Symbol(key) => value for (key, value) in pairs(attributes)),
     )
 end
 
@@ -42,7 +42,7 @@ function ResourceSpec(
     capacity::Integer = 1,
     provides = (kind,),
     requires = (),
-    attributes = Dict{Symbol, Any}(),
+    attributes = Dict{Symbol,Any}(),
 )
     profile = CapabilityProfile(; provides, requires, attributes)
     return ResourceSpec(id, kind, capacity, profile)
@@ -53,11 +53,11 @@ A validated, indexed collection of resources available to MetaStrategist.
 """
 struct ResourceInventory
     resources::Vector{ResourceSpec}
-    positions::Dict{Symbol, Int}
+    positions::Dict{Symbol,Int}
 
     function ResourceInventory(resources)
         collected = ResourceSpec[resources...]
-        positions = Dict{Symbol, Int}()
+        positions = Dict{Symbol,Int}()
         for (index, resource) in pairs(collected)
             haskey(positions, resource.id) &&
                 throw(ArgumentError("duplicate resource id: $(resource.id)"))
@@ -93,19 +93,19 @@ Pre-solve features and identity of one problem instance.
 struct ProblemDescriptor
     fingerprint::String
     features::Set{Symbol}
-    attributes::Dict{Symbol, Any}
+    attributes::Dict{Symbol,Any}
 
     function ProblemDescriptor(
         fingerprint::AbstractString;
         features = (),
-        attributes = Dict{Symbol, Any}(),
+        attributes = Dict{Symbol,Any}(),
     )
         isempty(fingerprint) &&
             throw(ArgumentError("a problem fingerprint cannot be empty"))
         return new(
             String(fingerprint),
             Set{Symbol}(Symbol.(features)),
-            Dict{Symbol, Any}(Symbol(key) => value for (key, value) in pairs(attributes)),
+            Dict{Symbol,Any}(Symbol(key) => value for (key, value) in pairs(attributes)),
         )
     end
 end
@@ -124,7 +124,7 @@ function SolverCapability(
     version::VersionNumber;
     provides = (),
     requires = (),
-    attributes = Dict{Symbol, Any}(),
+    attributes = Dict{Symbol,Any}(),
 )
     isempty(string(id)) && throw(ArgumentError("a solver id cannot be empty"))
     return SolverCapability(
@@ -139,11 +139,11 @@ A validated, indexed collection of solver capabilities.
 """
 struct SolverCatalog
     solvers::Vector{SolverCapability}
-    positions::Dict{Symbol, Int}
+    positions::Dict{Symbol,Int}
 
     function SolverCatalog(solvers)
         collected = SolverCapability[solvers...]
-        positions = Dict{Symbol, Int}()
+        positions = Dict{Symbol,Int}()
         for (index, solver) in pairs(collected)
             haskey(positions, solver.id) &&
                 throw(ArgumentError("duplicate solver id: $(solver.id)"))

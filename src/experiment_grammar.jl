@@ -1,24 +1,36 @@
-export ParameterSpec, StrategyDescriptor, ExperimentGrammar, active_parameters, explain_configuration
+export ParameterSpec,
+    StrategyDescriptor, ExperimentGrammar, active_parameters, explain_configuration
 
 "A parameter with a finite categorical domain or inclusive numeric bounds. Conditions are conjunctions."
 struct ParameterSpec
     name::String
     kind::Symbol
     domain::Vector
-    active_if::Dict{String, Any}
+    active_if::Dict{String,Any}
     function ParameterSpec(name, kind, domain; active_if = Dict())
-        kind in (:categorical, :integer, :real) || throw(ArgumentError("unknown domain kind"))
+        kind in (:categorical, :integer, :real) ||
+            throw(ArgumentError("unknown domain kind"))
         d = collect(domain)
         isempty(d) && throw(ArgumentError("empty domain"))
-        kind == :categorical && length(unique(d)) != length(d) && throw(ArgumentError("duplicate categorical values"))
+        kind == :categorical &&
+            length(unique(d)) != length(d) &&
+            throw(ArgumentError("duplicate categorical values"))
         if kind != :categorical
             length(d) == 2 && all(x -> x isa Real && isfinite(x), d) && d[1] <= d[2] ||
                 throw(ArgumentError("numeric domains need finite ordered bounds"))
-            kind == :integer && !all(x -> x isa Integer, d) && throw(ArgumentError("integer bounds required"))
-            kind == :real && !all(x -> isfinite(Float64(x)), d) &&
+            kind == :integer &&
+                !all(x -> x isa Integer, d) &&
+                throw(ArgumentError("integer bounds required"))
+            kind == :real &&
+                !all(x -> isfinite(Float64(x)), d) &&
                 throw(ArgumentError("real sampler requires finite Float64 bounds"))
         end
-        return new(string(name), kind, deepcopy(d), Dict(string(k)=>v for (k, v) in pairs(active_if)))
+        return new(
+            string(name),
+            kind,
+            deepcopy(d),
+            Dict(string(k)=>v for (k, v) in pairs(active_if)),
+        )
     end
 end
 
@@ -32,12 +44,20 @@ struct StrategyDescriptor
     provides::Set{Symbol}
     requires::Set{Symbol}
     forbids::Set{Symbol}
-    forbidden::Vector{Dict{String, Any}}
-    provenance::Dict{String, Any}
-    function StrategyDescriptor(id, implementation, parameters = ParameterSpec[];
-        provides = (), requires = (), forbids = (), forbidden = [], provenance = Dict())
+    forbidden::Vector{Dict{String,Any}}
+    provenance::Dict{String,Any}
+    function StrategyDescriptor(
+        id,
+        implementation,
+        parameters = ParameterSpec[];
+        provides = (),
+        requires = (),
+        forbids = (),
+        forbidden = [],
+        provenance = Dict(),
+    )
         seen = Set{String}()
-        known = Dict{String, ParameterSpec}()
+        known = Dict{String,ParameterSpec}()
         for p in parameters
             p.name in seen && throw(ArgumentError("duplicate parameter $(p.name)"))
             all(k in seen for k in keys(p.active_if)) ||
@@ -47,12 +67,19 @@ struct StrategyDescriptor
             push!(seen, p.name)
             known[p.name]=p
         end
-        rules = [Dict{String, Any}(string(k)=>v for (k, v) in pairs(r)) for r in forbidden]
+        rules = [Dict{String,Any}(string(k)=>v for (k, v) in pairs(r)) for r in forbidden]
         all(!isempty(r) && all(k in seen for k in keys(r)) for r in rules) ||
             throw(ArgumentError("invalid forbidden rule"))
-        return new(string(id), string(implementation), collect(parameters), Set(Symbol.(provides)),
-            Set(Symbol.(requires)), Set(Symbol.(forbids)), rules,
-            Dict{String, Any}(string(k)=>v for (k, v) in pairs(provenance)))
+        return new(
+            string(id),
+            string(implementation),
+            collect(parameters),
+            Set(Symbol.(provides)),
+            Set(Symbol.(requires)),
+            Set(Symbol.(forbids)),
+            rules,
+            Dict{String,Any}(string(k)=>v for (k, v) in pairs(provenance)),
+        )
     end
 end
 
@@ -80,22 +107,27 @@ Return whether a value belongs to a categorical domain or finite inclusive numer
 """
 function in_domain(p, v)
     return p.kind == :categorical ? any(isequal(v), p.domain) :
-           v isa Real && isfinite(v) && (p.kind != :integer || v isa Integer) && p.domain[1] <= v <= p.domain[2]
+           v isa Real &&
+           isfinite(v) &&
+           (p.kind != :integer || v isa Integer) &&
+           p.domain[1] <= v <= p.domain[2]
 end
 
 """
 Validate and return active parameter values in declaration order, evaluating activation conditions against earlier active values. Reject missing, out-of-domain, or unknown parameters.
 """
 function active_parameters(s::StrategyDescriptor, values)
-    result = Dict{String, Any}()
+    result = Dict{String,Any}()
     supplied = Dict(string(k)=>v for (k, v) in pairs(values))
     for p in s.parameters
         matches(p.active_if, result) || continue
-        haskey(supplied, p.name) || throw(ArgumentError("missing active parameter $(p.name)"))
+        haskey(supplied, p.name) ||
+            throw(ArgumentError("missing active parameter $(p.name)"))
         in_domain(p, supplied[p.name]) || throw(ArgumentError("outside domain: $(p.name)"))
         result[p.name] = supplied[p.name]
     end
-    all(k in getfield.(s.parameters, :name) for k in keys(supplied)) || throw(ArgumentError("unknown parameter"))
+    all(k in getfield.(s.parameters, :name) for k in keys(supplied)) ||
+        throw(ArgumentError("unknown parameter"))
     return result
 end
 
@@ -107,8 +139,15 @@ function explain_configuration(g::ExperimentGrammar, id, values)
     i === nothing && return ["strategy absent from this epoch"]
     s = g.strategies[i]
     available = union(g.capabilities, s.provides)
-    reasons = ["requires capability $c" for c in sort!(collect(setdiff(s.requires, available)))]
-    append!(reasons, ["forbidden capability $c" for c in sort!(collect(intersect(s.forbids, available)))])
+    reasons =
+        ["requires capability $c" for c in sort!(collect(setdiff(s.requires, available)))]
+    append!(
+        reasons,
+        [
+            "forbidden capability $c" for
+            c in sort!(collect(intersect(s.forbids, available)))
+        ],
+    )
     active = try
         active_parameters(s, values)
     catch e

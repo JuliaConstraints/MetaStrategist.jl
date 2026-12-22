@@ -2,10 +2,10 @@
 Finite, non-negative limits. Missing keys mean that no limit was declared.
 """
 struct Budget
-    limits::Dict{Symbol, Float64}
+    limits::Dict{Symbol,Float64}
 
     function Budget(limits)
-        normalized = Dict{Symbol, Float64}()
+        normalized = Dict{Symbol,Float64}()
         for (key, raw_value) in pairs(limits)
             value = Float64(raw_value)
             isfinite(value) && value >= 0 ||
@@ -30,7 +30,7 @@ Hard capability constraints, soft preferences and the total user budget.
 struct UserGuidance
     required::Set{Symbol}
     forbidden::Set{Symbol}
-    preferences::Dict{Symbol, Float64}
+    preferences::Dict{Symbol,Float64}
     budget::Budget
 
     function UserGuidance(required, forbidden, preferences, budget::Budget)
@@ -39,7 +39,7 @@ struct UserGuidance
         conflict = intersect(required_set, forbidden_set)
         isempty(conflict) ||
             throw(ArgumentError("guidance both requires and forbids: $(collect(conflict))"))
-        weights = Dict{Symbol, Float64}()
+        weights = Dict{Symbol,Float64}()
         for (key, raw_value) in pairs(preferences)
             value = Float64(raw_value)
             isfinite(value) || throw(ArgumentError("preference weights must be finite"))
@@ -52,7 +52,7 @@ end
 function UserGuidance(;
     required = (),
     forbidden = (),
-    preferences = Dict{Symbol, Float64}(),
+    preferences = Dict{Symbol,Float64}(),
     budget = Budget(),
 )
     return UserGuidance(required, forbidden, preferences, budget)
@@ -115,10 +115,10 @@ end
     ))
 
     @test Set(eligible_bindings(problem, inventory, solvers)) ==
-        Set((CandidateBinding(:cbls, :cpu0), CandidateBinding(:gpu_search, :gpu0)))
+          Set((CandidateBinding(:cbls, :cpu0), CandidateBinding(:gpu_search, :gpu0)))
     cpu_only = UserGuidance(required = (:cpu,), budget = Budget(iterations = 128))
     @test eligible_bindings(problem, inventory, solvers, cpu_only) ==
-        [CandidateBinding(:cbls, :cpu0)]
+          [CandidateBinding(:cbls, :cpu0)]
     @test cpu_only.budget[:iterations] == 128.0
     @test_throws ArgumentError UserGuidance(required = (:gpu,), forbidden = (:gpu,))
     @test_throws ArgumentError Budget(seconds = Inf)

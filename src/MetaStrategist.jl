@@ -41,9 +41,17 @@ include("strategy_archive.jl")
 include("instrumentation.jl")
 include("oracle.jl")
 export @instrument, @telemetry, EventBuffer, observe!, events
-export OracleProblem, OracleContract, OracleSession, evaluate!, oracle_result, AdapterContract, adapter_decision
-export PhaseChoice, SuppressPhase, PhaseDefinition, PhaseCatalog, StrategyProfile, ExecutionIR
-export register_phase!, resolve_strategy, strategy_snapshot, restore_strategy, prepare_strategy
+export OracleProblem,
+    OracleContract,
+    OracleSession,
+    evaluate!,
+    oracle_result,
+    AdapterContract,
+    adapter_decision
+export PhaseChoice,
+    SuppressPhase, PhaseDefinition, PhaseCatalog, StrategyProfile, ExecutionIR
+export register_phase!,
+    resolve_strategy, strategy_snapshot, restore_strategy, prepare_strategy
 export GenerationBudget, PreparedStrategy, execute!, clone_kernel
 include("evidence.jl")
 include("experiment_grammar.jl")

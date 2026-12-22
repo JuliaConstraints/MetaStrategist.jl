@@ -19,9 +19,12 @@ SourceInventoryCache() = SourceInventoryCache(ReentrantLock(), [], (), ())
 
 function _unchanged_source((path, previous))
     current = stat(path)
-    return current.device == previous.device && current.inode == previous.inode &&
-        current.size == previous.size && current.ctime == previous.ctime &&
-        current.mtime == previous.mtime && current.mode == previous.mode
+    return current.device == previous.device &&
+           current.inode == previous.inode &&
+           current.size == previous.size &&
+           current.ctime == previous.ctime &&
+           current.mtime == previous.mtime &&
+           current.mode == previous.mode
 end
 
 function source_inventory(modules, cache::SourceInventoryCache)
@@ -47,9 +50,14 @@ function _source_inventory(modules, stamps)
         map(unique(collect(modules))) do m
             root=pkgdir(m)
             if root===nothing
-                return (; module_name = string(m), version = nothing, status = :unknown, files = ())
+                return (;
+                    module_name = string(m),
+                    version = nothing,
+                    status = :unknown,
+                    files = (),
+                )
             end
-            files=Pair{String, String}[]
+            files=Pair{String,String}[]
             for part in ("src", "ext")
                 base = joinpath(root, part)
                 isnothing(stamps) || push!(stamps, (base, stat(base)))
@@ -57,7 +65,7 @@ function _source_inventory(modules, stamps)
                 for (dir, dirs, names) in walkdir(base)
                     if !isnothing(stamps)
                         for sub in dirs
-                            child = joinpath(dir,sub)
+                            child = joinpath(dir, sub)
                             push!(stamps, (child, stat(child)))
                         end
                     end
@@ -71,8 +79,12 @@ function _source_inventory(modules, stamps)
                 end
             end
             sort!(files; by = first)
-            return (; module_name = string(m), version = string(pkgversion(m)), status = :source_inventory,
-                files = Tuple((; path = first(p), sha256 = last(p)) for p in files))
+            return (;
+                module_name = string(m),
+                version = string(pkgversion(m)),
+                status = :source_inventory,
+                files = Tuple((; path = first(p), sha256 = last(p)) for p in files),
+            )
         end,
     )
 end
@@ -91,23 +103,53 @@ end
 """
 Build an immutable preparation receipt and SHA-256 identity from canonical configuration, model revision, provenance, and resource values.
 """
-function preparation_receipt(;unit,component,execution,model_revision,provenance=(),resources=(;),
-    codec::Union{Val{:dynamic},Val{:prepared}}=Val(:dynamic))
-    description=(; schema = "preparation-receipt/1", unit = string(unit), component, execution, model_revision,
-        provenance = Tuple(provenance), resources)
-    identity=bytes2hex(SHA.sha256(canonical_value(description,codec)))
-    return PreparationReceipt(description.schema, string(unit), component, execution, UInt64(model_revision),
-        Tuple(provenance), resources, identity)
+function preparation_receipt(;
+    unit,
+    component,
+    execution,
+    model_revision,
+    provenance = (),
+    resources = (;),
+    codec::Union{Val{:dynamic},Val{:prepared}} = Val(:dynamic),
+)
+    description=(;
+        schema = "preparation-receipt/1",
+        unit = string(unit),
+        component,
+        execution,
+        model_revision,
+        provenance = Tuple(provenance),
+        resources,
+    )
+    identity=bytes2hex(SHA.sha256(canonical_value(description, codec)))
+    return PreparationReceipt(
+        description.schema,
+        string(unit),
+        component,
+        execution,
+        UInt64(model_revision),
+        Tuple(provenance),
+        resources,
+        identity,
+    )
 end
 """
 Return the immutable named-tuple representation of a PreparationReceipt, including its recorded identity.
 """
 function receipt_snapshot(r::PreparationReceipt)
-    return (; schema = r.schema, unit = r.unit, component = r.component,
-        execution = r.execution, model_revision = r.model_revision, provenance = r.provenance,
-        resources = r.resources, identity = r.identity)
+    return (;
+        schema = r.schema,
+        unit = r.unit,
+        component = r.component,
+        execution = r.execution,
+        model_revision = r.model_revision,
+        provenance = r.provenance,
+        resources = r.resources,
+        identity = r.identity,
+    )
 end
-export PreparationReceipt, preparation_receipt, receipt_snapshot, source_inventory, SourceInventoryCache
+export PreparationReceipt,
+    preparation_receipt, receipt_snapshot, source_inventory, SourceInventoryCache
 
 "Archive a receipt without overwriting history; exact scalars use the strategy codec."
 function write_preparation_receipt(path::AbstractString, r::PreparationReceipt)
@@ -120,7 +162,12 @@ function write_preparation_receipt(path::AbstractString, r::PreparationReceipt)
         length(tmp)<=240 || throw(ArgumentError("use a shorter temporary root"))
         snapshot=receipt_snapshot(r)
         TOML.print(
-            io, Dict("schema"=>"preparation-receipt/1", "receipt"=>_encode_strategy_value(snapshot)); sorted = true
+            io,
+            Dict(
+                "schema"=>"preparation-receipt/1",
+                "receipt"=>_encode_strategy_value(snapshot),
+            );
+            sorted = true,
         )
         close(io)
         canonical_value(read_preparation_receipt(tmp))==canonical_value(snapshot) ||
@@ -137,11 +184,19 @@ Read a versioned TOML receipt, decode exact portable values, and recompute its i
 """
 function read_preparation_receipt(path::AbstractString)
     record=TOML.parsefile(path)
-    record["schema"]=="preparation-receipt/1" || throw(ArgumentError("unknown receipt schema"))
+    record["schema"]=="preparation-receipt/1" ||
+        throw(ArgumentError("unknown receipt schema"))
     r=_decode_strategy_value(record["receipt"])
-    expected=preparation_receipt(; unit = r.unit, component = r.component, execution = r.execution,
-        model_revision = r.model_revision, provenance = r.provenance, resources = r.resources)
-    r.schema==expected.schema && r.identity==expected.identity || throw(ArgumentError("receipt integrity mismatch"))
+    expected=preparation_receipt(;
+        unit = r.unit,
+        component = r.component,
+        execution = r.execution,
+        model_revision = r.model_revision,
+        provenance = r.provenance,
+        resources = r.resources,
+    )
+    r.schema==expected.schema && r.identity==expected.identity ||
+        throw(ArgumentError("receipt integrity mismatch"))
     return r
 end
 export write_preparation_receipt, read_preparation_receipt

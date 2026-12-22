@@ -29,7 +29,8 @@ function _normalize_representation_context(context)
             "context must have exactly semantic_id, version, capabilities, require_exact and evaluations",
         ),
     )
-    valid = context.semantic_id isa Symbol &&
+    valid =
+        context.semantic_id isa Symbol &&
         context.version isa VersionNumber &&
         context.capabilities isa Tuple &&
         all(capability -> capability isa Symbol, context.capabilities) &&
@@ -50,9 +51,12 @@ end
 
 function _normalize_representation_candidate(candidate)
     _exact_representation_fields(candidate, _REPRESENTATION_CANDIDATE_FIELDS) || throw(
-        ArgumentError("candidate must have exactly the documented constraint representation fields"),
+        ArgumentError(
+            "candidate must have exactly the documented constraint representation fields",
+        ),
     )
-    valid = candidate.name isa Symbol &&
+    valid =
+        candidate.name isa Symbol &&
         candidate.kind isa Symbol &&
         candidate.semantic_id isa Symbol &&
         candidate.version isa VersionNumber &&
@@ -112,7 +116,10 @@ function _filter_representations(context, candidates)
     length(unique(names)) == length(names) ||
         throw(ArgumentError("constraint representation names must be unique"))
     rows = map(normalized) do candidate
-        return (; candidate, reasons = _representation_rejections(candidate, normalized_context))
+        return (;
+            candidate,
+            reasons = _representation_rejections(candidate, normalized_context),
+        )
     end
     ordered = Tuple(sort!(collect(rows); by = row -> string(row.candidate.name)))
     eligible = Tuple(row.candidate for row in ordered if isempty(row.reasons))
@@ -142,7 +149,7 @@ end
 function _default_representation_policy(context, candidates)
     selected = first(candidates)
     selected_rank = _representation_rank(selected, context)
-    for index in 2:length(candidates)
+    for index = 2:length(candidates)
         candidate = candidates[index]
         rank = _representation_rank(candidate, context)
         if isless(rank, selected_rank)
@@ -200,8 +207,9 @@ function select_representation(context, candidates; policy = _default_representa
     name = policy(normalized_context, eligible)
     name isa Symbol || throw(ArgumentError("a representation policy must return a Symbol"))
     index = findfirst(candidate -> candidate.name === name, eligible)
-    index === nothing &&
-        throw(ArgumentError("representation policy selected an inadmissible candidate: $name"))
+    index === nothing && throw(
+        ArgumentError("representation policy selected an inadmissible candidate: $name"),
+    )
     selected = eligible[index]
     description = (;
         schema = REPRESENTATION_TRACE_SCHEMA,

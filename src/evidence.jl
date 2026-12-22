@@ -4,7 +4,7 @@ Pointer to an immutable evidence artifact such as a PerfChecker run bundle.
 struct EvidenceReference
     schema::String
     location::String
-    digest::Union{Nothing, String}
+    digest::Union{Nothing,String}
 
     function EvidenceReference(
         schema::AbstractString,
@@ -25,20 +25,20 @@ struct RunEvidence
     plan_id::Symbol
     problem_fingerprint::String
     status::Symbol
-    metrics::Dict{Symbol, Float64}
+    metrics::Dict{Symbol,Float64}
     references::Vector{EvidenceReference}
-    context::Dict{Symbol, Any}
+    context::Dict{Symbol,Any}
 end
 
 function RunEvidence(
     plan_id::Symbol,
     problem_fingerprint::AbstractString,
     status::Symbol;
-    metrics = Dict{Symbol, Float64}(),
+    metrics = Dict{Symbol,Float64}(),
     references = EvidenceReference[],
-    context = Dict{Symbol, Any}(),
+    context = Dict{Symbol,Any}(),
 )
-    normalized_metrics = Dict{Symbol, Float64}()
+    normalized_metrics = Dict{Symbol,Float64}()
     for (key, raw_value) in pairs(metrics)
         value = Float64(raw_value)
         isfinite(value) || throw(ArgumentError("evidence metrics must be finite"))
@@ -50,7 +50,7 @@ function RunEvidence(
         status,
         normalized_metrics,
         EvidenceReference[references...],
-        Dict{Symbol, Any}(Symbol(key) => value for (key, value) in pairs(context)),
+        Dict{Symbol,Any}(Symbol(key) => value for (key, value) in pairs(context)),
     )
 end
 
